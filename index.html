@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Conteo de Inventario — Licorerías</title>
+<style>
+  :root {
+    --bg: #EDEFEC;
+    --panel: #FFFFFF;
+    --ink: #1E2321;
+    --ink-soft: #5B6660;
+    --line: #D8DCD6;
+    --amber: #B56B2E;
+    --amber-soft: #F1E1D2;
+    --teal: #3F6E5B;
+    --teal-soft: #DCEAE3;
+    --red: #B23B3B;
+    --red-soft: #F6DEDE;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; }
+
+  /* ---------- Encabezado ---------- */
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 10px 14px 8px; flex-shrink: 0;
+  }
+  header h1 { font-size: 15px; font-weight: 700; margin: 0 0 8px; letter-spacing: -.2px; }
+  select#selLocal {
+    width: 100%; padding: 9px 10px; font-size: 14px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    font-weight: 600; appearance: none;
+  }
+  .fila-busqueda { display: flex; gap: 6px; margin-top: 8px; }
+  input#buscador {
+    flex: 1; padding: 9px 10px; font-size: 14px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  .btn-icono {
+    padding: 9px 12px; border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--panel); font-size: 13px; white-space: nowrap; cursor: pointer;
+  }
+  .chips { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .chip {
+    flex-shrink: 0; padding: 5px 11px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink-soft);
+    cursor: pointer; user-select: none;
+  }
+  .chip.activo { background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 600; }
+
+  .fila-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; font-size: 12.5px; color: var(--ink-soft);
+  }
+  .switch {
+    position: relative; width: 38px; height: 22px; flex-shrink: 0; cursor: pointer;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .track {
+    position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .15s;
+  }
+  .switch .track::after {
+    content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px;
+    background: #fff; border-radius: 50%; transition: .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+  .switch input:checked + .track { background: var(--amber); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+
+  /* ---------- Lista ---------- */
+  main { flex: 1; overflow-y: auto; padding: 8px 10px 90px; }
+  .grupo-titulo {
+    font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: .3px;
+    margin: 14px 4px 6px;
+  }
+  .fila-producto {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 9px 10px; margin-bottom: 6px; display: grid;
+    grid-template-columns: 1fr 56px 66px; gap: 8px; align-items: center;
+  }
+  .fila-producto.contado { border-color: var(--teal); background: var(--teal-soft); }
+  .fila-producto.faltante { border-color: var(--red); }
+  .info-prod { min-width: 0; }
+  .nombre-prod {
+    font-size: 13px; font-weight: 600; line-height: 1.25;
+    overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .meta-prod { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .celda-num { text-align: center; }
+  .celda-num .etiqueta { font-size: 9.5px; color: var(--ink-soft); margin-bottom: 2px; }
+  .celda-num .valor-sistema { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+  input.input-fisico {
+    width: 100%; text-align: center; font-size: 15px; font-weight: 700;
+    padding: 6px 2px; border-radius: 7px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: inherit;
+  }
+  input.input-fisico:focus { outline: 2px solid var(--amber); border-color: var(--amber); }
+  .valor-linea { text-align: right; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .vacio {
+    text-align: center; color: var(--ink-soft); font-size: 13px; padding: 40px 20px;
+    line-height: 1.5;
+  }
+
+  /* ---------- Pie con totales ---------- */
+  footer {
+    position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line);
+    padding: 10px 14px; flex-shrink: 0;
+  }
+  .resumen { margin-bottom: 8px; }
+  .fila-botones { display: flex; gap: 8px; }
+  .fila-botones button {
+    flex: 1; padding: 11px; border-radius: var(--radius); border: none;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  #btnExportar { background: var(--amber); color: #fff; }
+  #btnImportar { background: var(--bg); color: var(--ink); border: 1px solid var(--line) !important; }
+  input[type=file] { display: none; }
+
+  /* ---------- Edición de producto ---------- */
+  .fila-cabecera-prod { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+  .btn-editar {
+    flex-shrink: 0; border: none; background: transparent; color: var(--ink-soft);
+    font-size: 14px; cursor: pointer; padding: 2px 4px; line-height: 1;
+  }
+  .form-edicion { display: grid; gap: 6px; margin-top: 6px; grid-column: 1 / -1; }
+  .form-edicion input, .form-edicion select {
+    width: 100%; padding: 7px 8px; font-size: 13px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: inherit;
+  }
+  .form-edicion .fila-acciones { display: flex; gap: 6px; }
+  .form-edicion button {
+    flex: 1; padding: 7px; border-radius: 7px; border: none; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .form-edicion .btn-guardar { background: var(--teal); color: #fff; }
+  .form-edicion .btn-cancelar { background: var(--bg); color: var(--ink); border: 1px solid var(--line) !important; }
+  .fila-producto.editando { grid-template-columns: 1fr; }
+
+  /* ---------- Resumen (totales) ---------- */
+  .resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .resumen .bloque-total { min-width: 0; }
+  .resumen .etiqueta-total { font-size: 10px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .3px; }
+  .resumen .valor-total { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .resumen .progreso { font-size: 11px; color: var(--ink-soft); margin-top: 1px; }
+
+  /* ---------- Modal de exportación ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: flex-end; justify-content: center; z-index: 20;
+  }
+  .modal-overlay.oculto { display: none; }
+  .modal-caja {
+    background: var(--panel); width: 100%; max-width: 480px; border-radius: 16px 16px 0 0;
+    padding: 16px 16px 20px; max-height: 85vh; overflow-y: auto;
+  }
+  .modal-caja h2 { font-size: 15px; margin: 0 0 12px; }
+  .modal-campo { margin-bottom: 12px; }
+  .modal-campo label { display: block; font-size: 12px; color: var(--ink-soft); margin-bottom: 5px; font-weight: 600; }
+  .modal-campo input[type=date] {
+    width: 100%; padding: 9px 10px; font-size: 14px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: inherit;
+  }
+  .lista-locales-check { display: flex; flex-direction: column; gap: 8px; }
+  .item-local-check {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-size: 13px;
+  }
+  .item-local-check input { width: 16px; height: 16px; flex-shrink: 0; }
+  .modal-botones { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-botones button {
+    flex: 1; padding: 11px; border-radius: var(--radius); border: none; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  #btnConfirmarExportar { background: var(--amber); color: #fff; }
+  #btnCancelarExportar { background: var(--bg); color: var(--ink); border: 1px solid var(--line) !important; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-size: 12.5px; opacity: 0; transition: .2s; pointer-events: none; max-width: 90%; text-align: center;
+  }
+  .toast.mostrar { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <h1>Conteo de inventario físico</h1>
+    <select id="selLocal"><option value="">Cargando catálogo...</option></select>
+    <div class="fila-busqueda">
+      <input id="buscador" type="text" placeholder="Buscar producto...">
+    </div>
+    <div id="chipsCategoria" class="chips"></div>
+    <div class="fila-toggle">
+      <span>Mostrar productos en cero</span>
+      <label class="switch">
+        <input type="checkbox" id="toggleCeros">
+        <span class="track"></span>
+      </label>
+    </div>
+  </header>
+
+  <main id="listaProductos"></main>
+
+  <footer>
+    <div class="resumen">
+      <div class="bloque-total">
+        <div class="etiqueta-total">Físico contado</div>
+        <div class="valor-total" id="txtValorTotal">$ 0.00</div>
+        <div class="progreso" id="txtProgreso">0 de 0 contados</div>
+      </div>
+      <div class="bloque-total">
+        <div class="etiqueta-total">Sistema (<span id="txtLocal"></span>)</div>
+        <div class="valor-total" id="txtValorSistema">$ 0.00</div>
+        <div class="progreso" id="txtUnidadesSistema">0 unidades</div>
+      </div>
+    </div>
+    <div class="fila-botones">
+      <button id="btnImportar">Importar catálogo</button>
+      <button id="btnExportar">Exportar conteo</button>
+    </div>
+    <input type="file" id="fileImportar" accept="application/json">
+  </footer>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay oculto" id="modalExportar">
+  <div class="modal-caja">
+    <h2>Exportar conteo físico</h2>
+    <div class="modal-campo">
+      <label for="inputFechaSalida">Fecha para el formato de salida</label>
+      <input type="date" id="inputFechaSalida">
+    </div>
+    <div class="modal-campo">
+      <label>Local(es) a incluir</label>
+      <div class="lista-locales-check" id="listaLocalesCheck"></div>
+    </div>
+    <div class="modal-botones">
+      <button id="btnCancelarExportar">Cancelar</button>
+      <button id="btnConfirmarExportar">Generar JSON</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Conteo de Inventario -- IndexedDB, offline-first.
+   No depende de ningún recurso externo (fuentes, CDN) a propósito:
+   debe funcionar sin conexión dentro del local.
+   ============================================================ */
+
+const DB_NOMBRE = "inventario_licorerias";
+const DB_VERSION = 1;
+const ALMACEN = "items";
+
+let db = null;
+var estado = {
+  localSeleccionado: "",
+  busqueda: "",
+  categoriaActiva: "",
+  mostrarCeros: false,
+  editando: null,
+};
+
+// ---------------------------------------------------------- IndexedDB
+function abrirDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NOMBRE, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(ALMACEN)) {
+        const store = d.createObjectStore(ALMACEN, { keyPath: "clave" });
+        store.createIndex("local", "local", { unique: false });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function claveDe(local, producto) { return `${local}|||${producto}`; }
+
+function txAlmacen(modo) {
+  return db.transaction(ALMACEN, modo).objectStore(ALMACEN);
+}
+
+function obtenerTodos() {
+  return new Promise((resolve, reject) => {
+    const req = txAlmacen("readonly").getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function guardarItem(item) {
+  return new Promise((resolve, reject) => {
+    const req = txAlmacen("readwrite").put(item);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function borrarItem(clave) {
+  return new Promise((resolve, reject) => {
+    const req = txAlmacen("readwrite").delete(clave);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function guardarItemsEnLote(items) {
+  return new Promise((resolve, reject) => {
+    const store = txAlmacen("readwrite");
+    items.forEach((it) => store.put(it));
+    store.transaction.oncomplete = () => resolve();
+    store.transaction.onerror = () => reject(store.transaction.error);
+  });
+}
+
+// ---------------------------------------------------------- Utilidades
+function fmtUSD(valor) {
+  return "$ " + (valor || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function mostrarToast(texto) {
+  const t = document.getElementById("toast");
+  t.textContent = texto;
+  t.classList.add("mostrar");
+  clearTimeout(mostrarToast._t);
+  mostrarToast._t = setTimeout(() => t.classList.remove("mostrar"), 2200);
+}
+
+// ---------------------------------------------------------- Render
+var TODOS_LOS_ITEMS = [];
+
+async function cargarYRenderizar() {
+  TODOS_LOS_ITEMS = await obtenerTodos();
+  poblarSelectorLocal();
+  poblarChipsCategoria();
+  renderizarLista();
+}
+
+function poblarSelectorLocal() {
+  const sel = document.getElementById("selLocal");
+  const locales = [...new Set(TODOS_LOS_ITEMS.map((i) => i.local))].sort();
+  if (locales.length === 0) {
+    sel.innerHTML = `<option value="">Sin catálogo -- importa un archivo</option>`;
+    return;
+  }
+  if (!estado.localSeleccionado || !locales.includes(estado.localSeleccionado)) {
+    estado.localSeleccionado = locales[0];
+  }
+  sel.innerHTML = locales.map((l) =>
+    `<option value="${l}" ${l === estado.localSeleccionado ? "selected" : ""}>${l}</option>`
+  ).join("");
+}
+
+function itemsDelLocal() {
+  return TODOS_LOS_ITEMS.filter((i) => i.local === estado.localSeleccionado);
+}
+
+function poblarChipsCategoria() {
+  const cont = document.getElementById("chipsCategoria");
+  const categorias = [...new Set(itemsDelLocal().map((i) => i.categoria).filter(Boolean))].sort();
+  if (!categorias.includes(estado.categoriaActiva)) estado.categoriaActiva = "";
+  const chips = ["Todas", ...categorias];
+  cont.innerHTML = chips.map((c) => {
+    const valor = c === "Todas" ? "" : c;
+    const activo = valor === estado.categoriaActiva ? "activo" : "";
+    return `<div class="chip ${activo}" data-cat="${valor}">${c}</div>`;
+  }).join("");
+  cont.querySelectorAll(".chip").forEach((el) => {
+    el.addEventListener("click", () => {
+      estado.categoriaActiva = el.dataset.cat;
+      poblarChipsCategoria();
+      renderizarLista();
+    });
+  });
+}
+
+function itemsFiltrados() {
+  const q = estado.busqueda.trim().toLowerCase();
+  return itemsDelLocal().filter((i) => {
+    if (!estado.mostrarCeros && Number(i.cantidad_sistema) === 0 && i.cantidad_fisica === null) return false;
+    if (estado.categoriaActiva && i.categoria !== estado.categoriaActiva) return false;
+    if (q && !i.nombre.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+function renderizarLista() {
+  const cont = document.getElementById("listaProductos");
+  const items = itemsFiltrados();
+
+  if (TODOS_LOS_ITEMS.length === 0) {
+    cont.innerHTML = `<div class="vacio">Todavía no hay catálogo cargado.<br>
+      Toca "Importar catálogo" para traer la lista de productos y el<br>
+      sistema teórico desde la app de escritorio.</div>`;
+  } else if (items.length === 0) {
+    cont.innerHTML = `<div class="vacio">Ningún producto coincide con el filtro actual.<br>
+      Si buscas un producto en cero, activa "Mostrar productos en cero".</div>`;
+  } else {
+    cont.innerHTML = items.map((it) => {
+      const contado = it.cantidad_fisica !== null && it.cantidad_fisica !== undefined;
+      const faltante = contado && Number(it.cantidad_fisica) < Number(it.cantidad_sistema);
+      const enEdicion = estado.editando === it.clave;
+      const clase = (contado ? (faltante ? "contado faltante" : "contado") : "") + (enEdicion ? " editando" : "");
+
+      if (enEdicion) {
+        return `
+        <div class="fila-producto ${clase}" data-clave="${it.clave}">
+          <div class="form-edicion">
+            <input class="edit-nombre" type="text" value="${escaparAtributo(it.nombre)}" placeholder="Nombre del producto">
+            <input class="edit-categoria" type="text" value="${escaparAtributo(it.categoria || "")}" placeholder="Categoría">
+            <input class="edit-precio" type="number" step="0.01" min="0" value="${Number(it.precio)}" placeholder="Precio">
+            <div class="fila-acciones">
+              <button class="btn-cancelar">Cancelar</button>
+              <button class="btn-guardar">Guardar</button>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      return `
+        <div class="fila-producto ${clase}" data-clave="${it.clave}">
+          <div class="info-prod">
+            <div class="fila-cabecera-prod">
+              <div class="nombre-prod">${it.nombre}</div>
+              <button class="btn-editar" title="Editar producto" data-accion="editar">&#9998;</button>
+            </div>
+            <div class="meta-prod">${it.categoria || "Sin categoría"}</div>
+          </div>
+          <div class="celda-num">
+            <div class="etiqueta">SIST.</div>
+            <div class="valor-sistema">${Number(it.cantidad_sistema)}</div>
+          </div>
+          <div class="celda-num">
+            <div class="etiqueta">FÍSICO</div>
+            <input class="input-fisico" type="number" inputmode="decimal" min="0"
+                   value="${contado ? it.cantidad_fisica : ""}" placeholder="—">
+          </div>
+        </div>`;
+    }).join("");
+
+    cont.querySelectorAll(".input-fisico").forEach((input) => {
+      input.addEventListener("change", async (e) => {
+        const fila = e.target.closest(".fila-producto");
+        const clave = fila.dataset.clave;
+        const item = TODOS_LOS_ITEMS.find((i) => i.clave === clave);
+        const val = e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value));
+        item.cantidad_fisica = val;
+        item.fecha_conteo = val === null ? null : new Date().toISOString().slice(0, 10);
+        await guardarItem(item);
+        renderizarLista();
+      });
+    });
+
+    cont.querySelectorAll('[data-accion="editar"]').forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        const fila = e.target.closest(".fila-producto");
+        estado.editando = fila.dataset.clave;
+        renderizarLista();
+      });
+    });
+
+    cont.querySelectorAll(".btn-cancelar").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        estado.editando = null;
+        renderizarLista();
+      });
+    });
+
+    cont.querySelectorAll(".btn-guardar").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        const fila = e.target.closest(".fila-producto");
+        const claveVieja = fila.dataset.clave;
+        const item = TODOS_LOS_ITEMS.find((i) => i.clave === claveVieja);
+        const nuevoNombre = fila.querySelector(".edit-nombre").value.trim();
+        const nuevaCategoria = fila.querySelector(".edit-categoria").value.trim();
+        const nuevoPrecio = Math.max(0, parseFloat(fila.querySelector(".edit-precio").value) || 0);
+        if (!nuevoNombre) {
+          mostrarToast("El nombre del producto no puede estar vacío.");
+          return;
+        }
+        const claveNueva = claveDe(item.local, nuevoNombre);
+        if (claveNueva !== claveVieja) {
+          await borrarItem(claveVieja);
+        }
+        item.clave = claveNueva;
+        item.nombre = nuevoNombre;
+        item.categoria = nuevaCategoria;
+        item.precio = nuevoPrecio;
+        await guardarItem(item);
+        estado.editando = null;
+        await cargarYRenderizar();
+        mostrarToast("Producto actualizado.");
+      });
+    });
+  }
+  actualizarResumen();
+}
+
+function escaparAtributo(texto) {
+  return String(texto).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function actualizarResumen() {
+  const items = itemsDelLocal();
+  const contados = items.filter((i) => i.cantidad_fisica !== null && i.cantidad_fisica !== undefined);
+  const valorFisico = contados.reduce((acc, i) => acc + Number(i.cantidad_fisica) * Number(i.precio), 0);
+  const unidadesSistema = items.reduce((acc, i) => acc + Number(i.cantidad_sistema), 0);
+  const valorSistema = items.reduce((acc, i) => acc + Number(i.cantidad_sistema) * Number(i.precio), 0);
+
+  document.getElementById("txtProgreso").textContent = `${contados.length} de ${items.length} contados`;
+  document.getElementById("txtValorTotal").textContent = fmtUSD(valorFisico);
+  document.getElementById("txtLocal").textContent = estado.localSeleccionado || "—";
+  document.getElementById("txtValorSistema").textContent = fmtUSD(valorSistema);
+  document.getElementById("txtUnidadesSistema").textContent = `${unidadesSistema} unidades en sistema`;
+}
+
+// ---------------------------------------------------------- Importar catálogo
+async function manejarImportacion(archivo) {
+  try {
+    const texto = await archivo.text();
+    const datos = JSON.parse(texto);
+    if (!datos.items || !Array.isArray(datos.items)) {
+      throw new Error("El archivo no tiene el formato esperado (falta 'items').");
+    }
+
+    const existentes = await obtenerTodos();
+    const mapaExistente = new Map(existentes.map((i) => [i.clave, i]));
+
+    const nuevosItems = datos.items.map((it) => {
+      const clave = claveDe(it.local, it.producto);
+      const previo = mapaExistente.get(clave);
+      return {
+        clave,
+        local: it.local,
+        nombre: it.producto,
+        categoria: it.categoria || "",
+        precio: Number(it.precio) || 0,
+        cantidad_sistema: Number(it.cantidad_sistema) || 0,
+        // Si el producto ya se había contado en esta sesión, NO se pierde
+        // ese conteo solo por reimportar un catálogo actualizado.
+        cantidad_fisica: previo ? previo.cantidad_fisica : null,
+        fecha_conteo: previo ? previo.fecha_conteo : null,
+      };
+    });
+
+    await guardarItemsEnLote(nuevosItems);
+    await cargarYRenderizar();
+    mostrarToast(`Catálogo importado: ${nuevosItems.length} productos.`);
+  } catch (err) {
+    mostrarToast("Error al importar: " + err.message);
+  }
+}
+
+// ---------------------------------------------------------- Exportar conteo
+function abrirModalExportar() {
+  const contadosGlobal = TODOS_LOS_ITEMS.filter((i) => i.cantidad_fisica !== null && i.cantidad_fisica !== undefined);
+  if (contadosGlobal.length === 0) {
+    mostrarToast("Todavía no has contado ningún producto.");
+    return;
+  }
+  document.getElementById("inputFechaSalida").value = new Date().toISOString().slice(0, 10);
+
+  const locales = [...new Set(TODOS_LOS_ITEMS.map((i) => i.local))].sort();
+  const cont = document.getElementById("listaLocalesCheck");
+  cont.innerHTML = locales.map((l) => `
+    <label class="item-local-check">
+      <input type="checkbox" value="${escaparAtributo(l)}" ${l === estado.localSeleccionado ? "checked" : ""}>
+      ${l}
+    </label>`).join("");
+
+  document.getElementById("modalExportar").classList.remove("oculto");
+}
+
+function cerrarModalExportar() {
+  document.getElementById("modalExportar").classList.add("oculto");
+}
+
+async function confirmarExportacion() {
+  const fechaSalida = document.getElementById("inputFechaSalida").value;
+  if (!fechaSalida) {
+    mostrarToast("Selecciona una fecha para el formato de salida.");
+    return;
+  }
+  const localesSeleccionados = [...document.querySelectorAll('#listaLocalesCheck input:checked')].map((c) => c.value);
+  if (localesSeleccionados.length === 0) {
+    mostrarToast("Selecciona al menos un local.");
+    return;
+  }
+
+  const items = TODOS_LOS_ITEMS.filter((i) =>
+    localesSeleccionados.includes(i.local) &&
+    i.cantidad_fisica !== null && i.cantidad_fisica !== undefined
+  );
+  if (items.length === 0) {
+    mostrarToast("No hay conteos para el/los local(es) seleccionados.");
+    return;
+  }
+
+  const salida = {
+    generado_en: new Date().toISOString(),
+    fecha_salida: fechaSalida,
+    locales: localesSeleccionados,
+    conteos: items.map((i) => ({
+      local: i.local,
+      producto: i.nombre,
+      categoria: i.categoria || "",
+      cantidad_fisica: Number(i.cantidad_fisica),
+      precio_unit: Number(i.precio),
+      fecha: i.fecha_conteo,
+    })),
+  };
+  const blob = new Blob([JSON.stringify(salida, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const sufijoLocal = localesSeleccionados.length === 1
+    ? localesSeleccionados[0].toLowerCase().replace(/[^a-z0-9]+/g, "_")
+    : "multiples_locales";
+  a.href = url;
+  a.download = `conteo_${sufijoLocal}_${fechaSalida}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  cerrarModalExportar();
+  mostrarToast(`Exportado: ${items.length} conteos.`);
+}
+
+// ---------------------------------------------------------- Eventos
+document.getElementById("selLocal").addEventListener("change", (e) => {
+  estado.localSeleccionado = e.target.value;
+  estado.categoriaActiva = "";
+  poblarChipsCategoria();
+  renderizarLista();
+});
+document.getElementById("buscador").addEventListener("input", (e) => {
+  estado.busqueda = e.target.value;
+  renderizarLista();
+});
+document.getElementById("toggleCeros").addEventListener("change", (e) => {
+  estado.mostrarCeros = e.target.checked;
+  renderizarLista();
+});
+document.getElementById("btnImportar").addEventListener("click", () => {
+  document.getElementById("fileImportar").click();
+});
+document.getElementById("fileImportar").addEventListener("change", (e) => {
+  if (e.target.files[0]) manejarImportacion(e.target.files[0]);
+  e.target.value = "";
+});
+document.getElementById("btnExportar").addEventListener("click", abrirModalExportar);
+document.getElementById("btnCancelarExportar").addEventListener("click", cerrarModalExportar);
+document.getElementById("btnConfirmarExportar").addEventListener("click", confirmarExportacion);
+
+// ---------------------------------------------------------- Arranque
+(async function iniciar() {
+  db = await abrirDB();
+  await cargarYRenderizar();
+})();
+</script>
+</body>
+</html>
