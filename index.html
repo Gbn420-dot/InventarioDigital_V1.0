@@ -74,6 +74,13 @@
   .switch input:checked + .track { background: var(--amber); }
   .switch input:checked + .track::after { transform: translateX(16px); }
 
+  .btn-reiniciar {
+    width: 100%; margin-top: 8px; padding: 8px; font-size: 12px; font-weight: 700;
+    border-radius: 8px; border: 1px solid var(--red); background: transparent;
+    color: var(--red); cursor: pointer;
+  }
+  .btn-reiniciar:active { background: var(--red); color: #fff; }
+
   /* ---------- Lista ---------- */
   main { flex: 1; overflow-y: auto; padding: 8px 10px 90px; }
   .grupo-titulo {
@@ -206,6 +213,7 @@
         <span class="track"></span>
       </label>
     </div>
+    <button id="btnReiniciarConteo" class="btn-reiniciar" type="button">Reiniciar conteo de este local</button>
   </header>
 
   <main id="listaProductos"></main>
@@ -362,6 +370,34 @@ function poblarSelectorLocal() {
   sel.innerHTML = locales.map((l) =>
     `<option value="${l}" ${l === estado.localSeleccionado ? "selected" : ""}>${l}</option>`
   ).join("");
+}
+
+async function reiniciarConteoLocal() {
+  const local = estado.localSeleccionado;
+  if (!local) return;
+  const itemsLocal = TODOS_LOS_ITEMS.filter((i) => i.local === local);
+  const yaContados = itemsLocal.filter((i) => i.cantidad_fisica !== null && i.cantidad_fisica !== undefined);
+
+  if (yaContados.length === 0) {
+    mostrarToast("No hay conteos guardados en este local todavía.");
+    return;
+  }
+
+  const confirmado = window.confirm(
+    `¿Reiniciar el conteo físico de "${local}"?\n\n` +
+    `Se borrarán ${yaContados.length} producto(s) ya contados en este local. ` +
+    `El catálogo (productos, precios, existencia por sistema) NO se toca.\n\n` +
+    `Esta acción no se puede deshacer.`
+  );
+  if (!confirmado) return;
+
+  for (const it of yaContados) {
+    it.cantidad_fisica = null;
+    it.fecha_conteo = null;
+  }
+  await guardarItemsEnLote(yaContados);
+  renderizarLista();
+  mostrarToast(`Conteo reiniciado: ${yaContados.length} producto(s) de "${local}".`);
 }
 
 function itemsDelLocal() {
@@ -653,6 +689,7 @@ document.getElementById("toggleCeros").addEventListener("change", (e) => {
   estado.mostrarCeros = e.target.checked;
   renderizarLista();
 });
+document.getElementById("btnReiniciarConteo").addEventListener("click", reiniciarConteoLocal);
 document.getElementById("btnImportar").addEventListener("click", () => {
   document.getElementById("fileImportar").click();
 });
