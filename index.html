@@ -90,7 +90,7 @@
   .fila-producto {
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 9px 10px; margin-bottom: 6px; display: grid;
-    grid-template-columns: 1fr 56px 66px; gap: 8px; align-items: center;
+    grid-template-columns: 1fr 46px 96px; gap: 8px; align-items: center;
   }
   .fila-producto.contado { border-color: var(--teal); background: var(--teal-soft); }
   .fila-producto.faltante { border-color: var(--red); }
@@ -109,6 +109,8 @@
     padding: 6px 2px; border-radius: 7px; border: 1px solid var(--line);
     background: var(--bg); color: var(--ink); font-family: inherit;
   }
+  .res-fisico { min-height: 12px; font-size: 10.5px; color: var(--teal); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  input.input-fisico.con-error { border-color: var(--red); background: var(--red-soft); }
   input.input-fisico:focus { outline: 2px solid var(--amber); border-color: var(--amber); }
   .valor-linea { text-align: right; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -188,6 +190,66 @@
   #btnConfirmarExportar { background: var(--amber); color: #fff; }
   #btnCancelarExportar { background: var(--bg); color: var(--ink); border: 1px solid var(--line) !important; }
 
+  /* ---------- Pestañas (Fase 2) ---------- */
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tab {
+    flex: 1; padding: 9px 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .2px;
+    border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink-soft); cursor: pointer;
+  }
+  .tab.activo { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .oculto-vista { display: none !important; }
+
+  /* ---------- Sección ANÁLISIS ---------- */
+  .card-an {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 10px; margin-bottom: 10px;
+  }
+  .an-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .an-local { font-size: 13.5px; font-weight: 800; min-width: 0; }
+  input.an-fecha {
+    flex-shrink: 0; width: 138px; padding: 6px 6px; font-size: 12.5px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: inherit;
+  }
+  .an-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .an-campo { display: block; min-width: 0; }
+  .an-campo > span { display: block; font-size: 10px; color: var(--ink-soft); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .3px; }
+  .an-campo input {
+    width: 100%; padding: 7px 6px; font-size: 14px; font-weight: 700; text-align: right;
+    border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    font-family: inherit; font-variant-numeric: tabular-nums;
+  }
+  .an-campo input:focus { outline: 2px solid var(--amber); border-color: var(--amber); }
+  .an-campo input.con-error { border-color: var(--red); background: var(--red-soft); }
+  .an-res { display: block; min-height: 13px; font-size: 10.5px; color: var(--teal); text-align: right; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .an-calc { display: block; min-width: 0; }
+  .an-calc > span { display: block; font-size: 10px; color: var(--ink-soft); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .3px; }
+  .an-calc > div {
+    padding: 7px 6px; font-size: 14px; font-weight: 800; text-align: right; border-radius: 7px;
+    background: var(--teal-soft); border: 1px dashed var(--teal); font-variant-numeric: tabular-nums;
+  }
+  .an-calc .neg { color: var(--red); }
+  .an-calc .pos { color: var(--teal); }
+  .an-vacio-nota { font-size: 11px; color: var(--ink-soft); margin: 2px 4px 10px; line-height: 1.4; }
+
+  /* ---------- Barra de operadores (calculadora de celdas) ---------- */
+  .barra-calc {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--panel);
+    border-top: 1px solid var(--line); padding: 6px 8px; box-shadow: 0 -2px 8px rgba(0,0,0,.12);
+    display: flex; align-items: center; gap: 5px; max-width: 480px; margin: 0 auto;
+  }
+  .barra-calc.oculto { display: none; }
+  .barra-calc button {
+    flex: 1; padding: 9px 0; font-size: 17px; font-weight: 700; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; touch-action: manipulation;
+  }
+  .barra-calc button.ok { background: var(--amber); border-color: var(--amber); color: #fff; font-size: 13px; }
+  .barra-calc .vista-previa {
+    flex: 2.2; font-size: 12px; font-weight: 700; color: var(--teal); text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .barra-calc .vista-previa.error { color: var(--red); }
+
   .toast {
     position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%) translateY(20px);
     background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 999px;
@@ -200,7 +262,12 @@
 <div id="app">
 
   <header>
-    <h1>Conteo de inventario físico</h1>
+    <div class="tabs">
+      <button type="button" class="tab activo" id="tabFisico">INVENTARIO FÍSICO</button>
+      <button type="button" class="tab" id="tabAnalisis">ANÁLISIS</button>
+    </div>
+    <h1 id="tituloVista">Conteo de inventario físico</h1>
+    <div id="ctrlFisico">
     <select id="selLocal"><option value="">Cargando catálogo...</option></select>
     <div class="fila-busqueda">
       <input id="buscador" type="text" placeholder="Buscar producto...">
@@ -214,12 +281,20 @@
       </label>
     </div>
     <button id="btnReiniciarConteo" class="btn-reiniciar" type="button">Reiniciar conteo de este local</button>
+    </div>
   </header>
 
   <main id="listaProductos"></main>
+  <main id="listaAnalisis" class="oculto-vista"></main>
 
   <footer>
-    <div class="resumen">
+    <div class="resumen" id="resumenAnalisis" style="display:none">
+      <div class="bloque-total"><div class="etiqueta-total">Inv. F total</div><div class="valor-total" id="anTotInvF">$ 0.00</div></div>
+      <div class="bloque-total"><div class="etiqueta-total">Inv. calc total</div><div class="valor-total" id="anTotCalc">$ 0.00</div></div>
+      <div class="bloque-total"><div class="etiqueta-total">DIF total</div><div class="valor-total" id="anTotDif">$ 0.00</div></div>
+      <div class="bloque-total"><div class="etiqueta-total">%DIF total</div><div class="valor-total" id="anTotPct">—</div></div>
+    </div>
+    <div class="resumen" id="resumenFisico">
       <div class="bloque-total">
         <div class="etiqueta-total">Físico contado</div>
         <div class="valor-total" id="txtValorTotal">$ 0.00</div>
@@ -238,6 +313,18 @@
     <input type="file" id="fileImportar" accept="application/json">
   </footer>
 
+</div>
+<div class="barra-calc oculto" id="barraCalc">
+  <button type="button" data-ins="+">+</button>
+  <button type="button" data-ins="-">&minus;</button>
+  <button type="button" data-ins="*">&times;</button>
+  <button type="button" data-ins="/">&divide;</button>
+  <button type="button" data-ins="(">(</button>
+  <button type="button" data-ins=")">)</button>
+  <button type="button" data-ins="," >,</button>
+  <button type="button" data-borrar="1">&#9003;</button>
+  <div class="vista-previa" id="vistaPreviaCalc"></div>
+  <button type="button" class="ok" data-ok="1">OK</button>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -267,8 +354,9 @@
    ============================================================ */
 
 const DB_NOMBRE = "inventario_licorerias";
-const DB_VERSION = 1;
+const DB_VERSION = 2;            // v2 (Fase 1): agrega el almacén "analisis"
 const ALMACEN = "items";
+const ALMACEN_ANALISIS = "analisis"; // una fila por local (keyPath = local)
 
 let db = null;
 var estado = {
@@ -277,6 +365,7 @@ var estado = {
   categoriaActiva: "",
   mostrarCeros: false,
   editando: null,
+  vista: "fisico",
 };
 
 // ---------------------------------------------------------- IndexedDB
@@ -289,9 +378,14 @@ function abrirDB() {
         const store = d.createObjectStore(ALMACEN, { keyPath: "clave" });
         store.createIndex("local", "local", { unique: false });
       }
+      // Migración v1 -> v2: solo se AGREGA el almacén nuevo; "items" no se toca.
+      if (!d.objectStoreNames.contains(ALMACEN_ANALISIS)) {
+        d.createObjectStore(ALMACEN_ANALISIS, { keyPath: "local" });
+      }
     };
     req.onsuccess = (e) => resolve(e.target.result);
     req.onerror = (e) => reject(e.target.error);
+    req.onblocked = () => reject(new Error("Cierra otras pestañas de la app para actualizar la base de datos."));
   });
 }
 
@@ -334,6 +428,61 @@ function guardarItemsEnLote(items) {
   });
 }
 
+// ---------------------------------------------------------- Análisis (almacén propio)
+function obtenerAnalisis() {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(ALMACEN_ANALISIS, "readonly").objectStore(ALMACEN_ANALISIS).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Reemplaza TODO el análisis en UNA transacción (clear + put): si algo falla, no queda a medias.
+function reemplazarAnalisis(filas) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ALMACEN_ANALISIS, "readwrite");
+    const store = tx.objectStore(ALMACEN_ANALISIS);
+    store.clear();
+    filas.forEach((f) => store.put(f));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("Transacción de análisis abortada."));
+  });
+}
+
+function guardarAnalisisFila(fila) {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(ALMACEN_ANALISIS, "readwrite").objectStore(ALMACEN_ANALISIS).put(fila);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Valida y normaliza filas de "analisis" del JSON. Devuelve {filas, descartadas}.
+function normalizarAnalisis(lista) {
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const filas = [], vistos = new Set();
+  let descartadas = 0;
+  for (const r of lista) {
+    const local = r && typeof r.local === "string" ? r.local.trim() : "";
+    if (!local) { descartadas++; continue; }
+    if (vistos.has(local)) { descartadas++; continue; }
+    vistos.add(local);
+    filas.push({
+      local,
+      fecha: typeof r.fecha === "string" && r.fecha ? r.fecha : null,
+      inv_inicial: num(r.inv_inicial),
+      entradas: num(r.entradas),
+      salidas: num(r.salidas),
+      ventas: num(r.ventas),
+      inv_calc: num(r.inv_calc),
+      exprs: {},        // Fase 2: expresión escrita por el usuario por campo (ej. "(12*6)+3")
+      editado: false,   // Fase 2: true si el usuario modificó algo a mano
+    });
+  }
+  return { filas, descartadas };
+}
+
 // ---------------------------------------------------------- Utilidades
 function fmtUSD(valor) {
   return "$ " + (valor || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -349,9 +498,12 @@ function mostrarToast(texto) {
 
 // ---------------------------------------------------------- Render
 var TODOS_LOS_ITEMS = [];
+var TODOS_ANALISIS = [];
 
 async function cargarYRenderizar() {
   TODOS_LOS_ITEMS = await obtenerTodos();
+  TODOS_ANALISIS = await obtenerAnalisis();
+  if (estado.vista === "analisis") renderizarAnalisis();
   poblarSelectorLocal();
   poblarChipsCategoria();
   renderizarLista();
@@ -393,6 +545,7 @@ async function reiniciarConteoLocal() {
 
   for (const it of yaContados) {
     it.cantidad_fisica = null;
+    it.expresion_fisica = null;
     it.fecha_conteo = null;
   }
   await guardarItemsEnLote(yaContados);
@@ -481,8 +634,9 @@ function renderizarLista() {
           </div>
           <div class="celda-num">
             <div class="etiqueta">FÍSICO</div>
-            <input class="input-fisico" type="number" inputmode="decimal" min="0"
-                   value="${contado ? it.cantidad_fisica : ""}" placeholder="—">
+            <input class="input-fisico calc-input" type="text" inputmode="decimal" autocomplete="off"
+                   value="${escaparAtributo(contado ? (it.expresion_fisica || it.cantidad_fisica) : "")}" placeholder="—">
+            <div class="res-fisico">${(contado && it.expresion_fisica) ? "= " + Number(it.cantidad_fisica).toLocaleString("en-US", { maximumFractionDigits: 6 }) : ""}</div>
           </div>
         </div>`;
     }).join("");
@@ -492,10 +646,24 @@ function renderizarLista() {
         const fila = e.target.closest(".fila-producto");
         const clave = fila.dataset.clave;
         const item = TODOS_LOS_ITEMS.find((i) => i.clave === clave);
-        const val = e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value));
-        item.cantidad_fisica = val;
-        item.fecha_conteo = val === null ? null : new Date().toISOString().slice(0, 10);
-        await guardarItem(item);
+        // FASE 3: la celda acepta cálculos (+ − × ÷ y paréntesis), igual que ANÁLISIS.
+        const r = evaluarExpresion(e.target.value);
+        if (!r.ok || (!r.vacio && r.valor < 0)) {
+          mostrarToast("No se guardó: " + (r.ok ? "el conteo no puede ser negativo." : r.error));
+          e.target.classList.add("con-error");
+          setTimeout(renderizarLista, 700);   // restaura el valor anterior
+          return;
+        }
+        const previo = { f: item.cantidad_fisica, e: item.expresion_fisica, d: item.fecha_conteo };
+        item.cantidad_fisica = r.vacio ? null : r.valor;
+        item.expresion_fisica = (r.vacio || r.plano) ? null : e.target.value.trim().replace(/^=/, "");
+        item.fecha_conteo = r.vacio ? null : new Date().toISOString().slice(0, 10);
+        try {
+          await guardarItem(item);
+        } catch (err) {
+          item.cantidad_fisica = previo.f; item.expresion_fisica = previo.e; item.fecha_conteo = previo.d;
+          mostrarToast("No se pudo guardar el conteo.");
+        }
         renderizarLista();
       });
     });
@@ -589,12 +757,36 @@ async function manejarImportacion(archivo) {
         // ese conteo solo por reimportar un catálogo actualizado.
         cantidad_fisica: previo ? previo.cantidad_fisica : null,
         fecha_conteo: previo ? previo.fecha_conteo : null,
+        expresion_fisica: previo ? (previo.expresion_fisica || null) : null,
       };
     });
 
+    // FASE 1: "analisis" es opcional. Si el JSON no la trae (catálogo viejo) se conserva
+    // el análisis ya guardado; si la trae, se valida ANTES de escribir nada y luego se reemplaza completa.
+    let msgAnalisis = "", filasAnalisis = null;
+    if (datos.analisis !== undefined) {
+      if (!Array.isArray(datos.analisis)) {
+        throw new Error("El campo 'analisis' del archivo no tiene el formato esperado.");
+      }
+      const r = normalizarAnalisis(datos.analisis);
+      filasAnalisis = r.filas;
+      msgAnalisis = ` Análisis: ${r.filas.length} local(es)` + (r.descartadas ? ` (${r.descartadas} fila(s) descartadas).` : ".");
+    }
+
+    if (filasAnalisis) {
+      const previas = await obtenerAnalisis();
+      if (previas.some((f) => f.editado) && !window.confirm(
+        "El análisis tiene celdas que editaste a mano.\n\n" +
+        "¿Reemplazarlas con los valores del archivo importado?\n" +
+        "(Cancelar = se importa el catálogo pero se conserva tu análisis actual)")) {
+        filasAnalisis = null;
+        msgAnalisis = " Análisis NO reemplazado (se conservaron tus ediciones).";
+      }
+    }
     await guardarItemsEnLote(nuevosItems);
+    if (filasAnalisis) await reemplazarAnalisis(filasAnalisis);
     await cargarYRenderizar();
-    mostrarToast(`Catálogo importado: ${nuevosItems.length} productos.`);
+    mostrarToast(`Catálogo importado: ${nuevosItems.length} productos.` + msgAnalisis);
   } catch (err) {
     mostrarToast("Error al importar: " + err.message);
   }
@@ -674,6 +866,324 @@ async function confirmarExportacion() {
   mostrarToast(`Exportado: ${items.length} conteos.`);
 }
 
+// ============================================================
+// FASE 2: Evaluador de expresiones (+ - * / paréntesis). SIN eval().
+// Descenso recursivo. Acepta coma o punto decimal, × ÷ −, y "=" inicial.
+// Devuelve {ok, valor, vacio, plano, error}.  plano = era un número simple.
+// ============================================================
+function evaluarExpresion(texto) {
+  let s = String(texto === null || texto === undefined ? "" : texto).trim();
+  if (s.startsWith("=")) s = s.slice(1);
+  if (/[\d.,]\s+[\d.,]/.test(s)) return { ok: false, error: "Falta un operador entre dos números." };
+  s = s.replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/[−–—]/g, "-");
+  if (s === "") return { ok: true, vacio: true, valor: null, plano: true };
+  if (s.length > 200) return { ok: false, error: "Expresión demasiado larga." };
+  let i = 0, profundidad = 0;
+  const fallar = (m) => { throw new Error(m); };
+
+  function numero() {
+    const m = /^(\d+([.,]\d+)?|[.,]\d+)/.exec(s.slice(i));
+    if (!m) {
+      if (i >= s.length) fallar("La expresión está incompleta.");
+      fallar(`Carácter no válido: "${s[i]}"`);
+    }
+    i += m[0].length;
+    return parseFloat(m[0].replace(",", "."));
+  }
+  function factor() {
+    if (++profundidad > 60) fallar("Demasiados paréntesis anidados.");
+    let v;
+    const c = s[i];
+    if (c === "+") { i++; v = factor(); }
+    else if (c === "-") { i++; v = -factor(); }
+    else if (c === "(") {
+      i++;
+      v = suma();
+      if (s[i] !== ")") fallar("Falta cerrar un paréntesis.");
+      i++;
+    } else v = numero();
+    profundidad--;
+    return v;
+  }
+  function producto() {
+    let v = factor();
+    while (s[i] === "*" || s[i] === "/") {
+      const op = s[i++];
+      const d = factor();
+      if (op === "*") v *= d;
+      else { if (d === 0) fallar("División entre cero."); v /= d; }
+    }
+    return v;
+  }
+  function suma() {
+    let v = producto();
+    while (s[i] === "+" || s[i] === "-") {
+      const op = s[i++];
+      const d = producto();
+      v = op === "+" ? v + d : v - d;
+    }
+    return v;
+  }
+  try {
+    const v = suma();
+    if (i < s.length) fallar(s[i] === ")" ? "Sobra un paréntesis de cierre." : `Carácter no válido: "${s[i]}"`);
+    if (!Number.isFinite(v)) fallar("El resultado no es un número válido.");
+    const redondeado = Math.round(v * 1e9) / 1e9;
+    const plano = /^[+-]?(\d+([.,]\d+)?|[.,]\d+)$/.test(s);
+    return { ok: true, valor: redondeado, vacio: false, plano };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+// ============================================================
+// FASE 2: Barra de operadores (compartida por todas las celdas .calc-input)
+// ============================================================
+var calcActivo = null;
+
+function posicionarBarraCalc() {
+  const barra = document.getElementById("barraCalc");
+  const vv = window.visualViewport;
+  if (!vv) { barra.style.bottom = "0px"; return; }
+  // Sube la barra por encima del teclado en móviles
+  const tapado = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  barra.style.bottom = tapado + "px";
+}
+
+function vistaPreviaCalc(input) {
+  const vp = document.getElementById("vistaPreviaCalc");
+  const r = evaluarExpresion(input.value);
+  vp.classList.toggle("error", !r.ok);
+  if (!r.ok) vp.textContent = r.error;
+  else if (r.vacio || r.plano) vp.textContent = "";
+  else vp.textContent = "= " + r.valor.toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
+
+function iniciarBarraCalc() {
+  const barra = document.getElementById("barraCalc");
+  document.addEventListener("focusin", (e) => {
+    if (e.target.classList && e.target.classList.contains("calc-input")) {
+      calcActivo = e.target;
+      barra.classList.remove("oculto");
+      posicionarBarraCalc();
+      vistaPreviaCalc(calcActivo);
+    }
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target === calcActivo) {
+      setTimeout(() => {
+        if (document.activeElement !== calcActivo && !(document.activeElement && document.activeElement.classList.contains("calc-input"))) {
+          barra.classList.add("oculto");
+          calcActivo = null;
+        }
+      }, 120);
+    }
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target === calcActivo) vistaPreviaCalc(calcActivo);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.classList && e.target.classList.contains("calc-input") && e.key === "Enter") {
+      e.preventDefault(); e.target.blur();
+    }
+  });
+  // mousedown/touchstart con preventDefault: el campo NO pierde el foco al tocar un botón
+  const evitarBlur = (e) => { if (e.target.closest("button")) e.preventDefault(); };
+  barra.addEventListener("mousedown", evitarBlur);
+  barra.addEventListener("touchstart", evitarBlur, { passive: false });
+  barra.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !calcActivo) return;
+    const inp = calcActivo;
+    if (b.dataset.ok) { inp.blur(); return; }
+    const ini = inp.selectionStart ?? inp.value.length, fin = inp.selectionEnd ?? inp.value.length;
+    if (b.dataset.borrar) {
+      if (ini !== fin) inp.setRangeText("", ini, fin, "end");
+      else if (ini > 0) inp.setRangeText("", ini - 1, ini, "end");
+    } else if (b.dataset.ins) {
+      inp.setRangeText(b.dataset.ins, ini, fin, "end");
+    }
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    inp.focus();
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", posicionarBarraCalc);
+    window.visualViewport.addEventListener("scroll", posicionarBarraCalc);
+  }
+}
+
+// ============================================================
+// FASE 2: Sección ANÁLISIS
+// ============================================================
+const CAMPOS_ANALISIS = [
+  ["inv_inicial", "INV,i ($)"],
+  ["entradas", "Entradas ($)"],
+  ["salidas", "Salidas ($)"],
+  ["ventas", "Ventas ($)"],
+  ["inv_calc", "INV, CALC ($)"],
+];
+
+function normLocal(t) { return String(t || "").trim().toUpperCase(); }
+
+// Inv. F ($) = Σ cantidad física × precio de los productos CONTADOS de ese local.
+// Es un valor DERIVADO (no se guarda): al reiniciar el conteo vuelve a 0 solo.
+function valorFisicoDeLocal(local) {
+  const L = normLocal(local);
+  let total = 0;
+  for (const it of TODOS_LOS_ITEMS) {
+    if (normLocal(it.local) !== L) continue;
+    if (it.cantidad_fisica === null || it.cantidad_fisica === undefined) continue;
+    total += Number(it.cantidad_fisica) * Number(it.precio);
+  }
+  return Math.round(total * 100) / 100;
+}
+
+// Misma lógica de la hoja: DIF = INV F − INV CALC ; %DIF = DIF / INV F × 100 (null si INV F = 0)
+function calcularFilaAnalisis(f) {
+  const invF = valorFisicoDeLocal(f.local);
+  const dif = invF - Number(f.inv_calc || 0);
+  const pct = invF === 0 ? null : (dif / invF) * 100;
+  return { invF, dif, pct };
+}
+
+function fmtSigned(v) {
+  const n = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v < 0 ? "-$ " : "$ ") + n;
+}
+function fmtPct(p) { return p === null ? "—" : p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %"; }
+function claseSigno(v) { return v < 0 ? "neg" : (v > 0 ? "pos" : ""); }
+function textoCampoAnalisis(f, campo) {
+  if (f.exprs && f.exprs[campo]) return f.exprs[campo];
+  return String(Number(f[campo]) || 0);
+}
+
+function renderizarAnalisis() {
+  const cont = document.getElementById("listaAnalisis");
+  if (TODOS_ANALISIS.length === 0) {
+    cont.innerHTML = `<div class="vacio">Todavía no hay datos de análisis.<br>
+      Genera el catálogo desde el Excel (que incluye la hoja ANALISIS)<br>
+      y toca "Importar catálogo".</div>`;
+    actualizarTotalesAnalisis();
+    return;
+  }
+  cont.innerHTML = `<div class="an-vacio-nota">Las celdas blancas se pueden editar y aceptan cálculos
+    (ej. <b>(12*6)+3</b>). Inv. F, DIF y %DIF se calculan solos.</div>` +
+  TODOS_ANALISIS.map((f, idx) => `
+    <div class="card-an" data-idx="${idx}">
+      <div class="an-cab">
+        <div class="an-local">${escaparAtributo(f.local)}</div>
+        <input class="an-fecha" type="date" value="${escaparAtributo(f.fecha || "")}" aria-label="Fecha">
+      </div>
+      <div class="an-grid">
+        ${CAMPOS_ANALISIS.map(([k, et]) => `
+          <label class="an-campo"><span>${et}</span>
+            <input class="calc-input an-input" data-campo="${k}" type="text" inputmode="decimal"
+                   autocomplete="off" value="${escaparAtributo(textoCampoAnalisis(f, k))}">
+            <small class="an-res" data-res="${k}"></small>
+          </label>`).join("")}
+        <div class="an-calc"><span>INV, F ($) · del conteo</span><div class="v-invf"></div></div>
+        <div class="an-calc"><span>DIF ($)</span><div class="v-dif"></div></div>
+        <div class="an-calc"><span>%DIF</span><div class="v-pct"></div></div>
+      </div>
+    </div>`).join("");
+  cont.querySelectorAll(".card-an").forEach((card) => {
+    const f = TODOS_ANALISIS[Number(card.dataset.idx)];
+    card.querySelectorAll(".an-input").forEach((inp) => mostrarResultadoCampo(card, f, inp.dataset.campo));
+    actualizarTarjetaAnalisis(card);
+  });
+  actualizarTotalesAnalisis();
+}
+
+function mostrarResultadoCampo(card, f, campo) {
+  const el = card.querySelector(`[data-res="${campo}"]`);
+  el.textContent = (f.exprs && f.exprs[campo])
+    ? "= " + Number(f[campo]).toLocaleString("en-US", { maximumFractionDigits: 6 }) : "";
+}
+
+function actualizarTarjetaAnalisis(card) {
+  const f = TODOS_ANALISIS[Number(card.dataset.idx)];
+  const r = calcularFilaAnalisis(f);
+  const set = (sel, txt, valor) => {
+    const el = card.querySelector(sel);
+    el.textContent = txt;
+    el.className = sel.slice(1) + " " + (valor === null ? "" : claseSigno(valor));
+  };
+  set(".v-invf", fmtUSD(r.invF), null);
+  set(".v-dif", fmtSigned(r.dif), r.dif);
+  set(".v-pct", fmtPct(r.pct), r.pct);
+}
+
+function actualizarTotalesAnalisis() {
+  let invF = 0, calc = 0;
+  for (const f of TODOS_ANALISIS) { invF += valorFisicoDeLocal(f.local); calc += Number(f.inv_calc || 0); }
+  invF = Math.round(invF * 100) / 100;
+  const dif = invF - calc;
+  const pct = invF === 0 ? null : (dif / invF) * 100;  // total = ΣDIF / ΣINV F (no suma de porcentajes)
+  document.getElementById("anTotInvF").textContent = fmtUSD(invF);
+  document.getElementById("anTotCalc").textContent = fmtUSD(calc);
+  document.getElementById("anTotDif").textContent = fmtSigned(dif);
+  document.getElementById("anTotPct").textContent = fmtPct(pct);
+}
+
+async function confirmarCampoAnalisis(inp) {
+  const card = inp.closest(".card-an");
+  const f = TODOS_ANALISIS[Number(card.dataset.idx)];
+  const campo = inp.dataset.campo;
+  const r = evaluarExpresion(inp.value);
+  if (!r.ok) {
+    mostrarToast("No se guardó: " + r.error);
+    inp.classList.add("con-error");
+    setTimeout(() => inp.classList.remove("con-error"), 900);
+    inp.value = textoCampoAnalisis(f, campo);   // se restaura el valor anterior
+    return;
+  }
+  const valor = r.vacio ? 0 : r.valor;
+  const previo = { valor: f[campo], expr: f.exprs ? f.exprs[campo] : undefined };
+  f.exprs = f.exprs || {};
+  f[campo] = valor;
+  if (r.vacio || r.plano) delete f.exprs[campo]; else f.exprs[campo] = inp.value.trim().replace(/^=/, "");
+  f.editado = true;
+  try {
+    await guardarAnalisisFila(f);
+  } catch (err) {
+    f[campo] = previo.valor;
+    if (previo.expr === undefined) delete f.exprs[campo]; else f.exprs[campo] = previo.expr;
+    inp.value = textoCampoAnalisis(f, campo);
+    mostrarToast("No se pudo guardar: " + (err && err.message ? err.message : err));
+    return;
+  }
+  inp.value = textoCampoAnalisis(f, campo);
+  mostrarResultadoCampo(card, f, campo);
+  actualizarTarjetaAnalisis(card);
+  actualizarTotalesAnalisis();
+}
+
+async function confirmarFechaAnalisis(inp) {
+  const card = inp.closest(".card-an");
+  const f = TODOS_ANALISIS[Number(card.dataset.idx)];
+  const previa = f.fecha;
+  f.fecha = inp.value || null;
+  f.editado = true;
+  try { await guardarAnalisisFila(f); }
+  catch (err) { f.fecha = previa; inp.value = previa || ""; mostrarToast("No se pudo guardar la fecha."); }
+}
+
+function setVista(v) {
+  estado.vista = v;
+  const an = v === "analisis";
+  document.getElementById("tabFisico").classList.toggle("activo", !an);
+  document.getElementById("tabAnalisis").classList.toggle("activo", an);
+  document.getElementById("ctrlFisico").classList.toggle("oculto-vista", an);
+  document.getElementById("listaProductos").classList.toggle("oculto-vista", an);
+  document.getElementById("listaAnalisis").classList.toggle("oculto-vista", !an);
+  document.getElementById("resumenFisico").style.display = an ? "none" : "";
+  document.getElementById("resumenAnalisis").style.display = an ? "" : "none";
+  document.getElementById("btnExportar").classList.toggle("oculto-vista", an);
+  document.getElementById("tituloVista").textContent = an ? "Análisis de inventario" : "Conteo de inventario físico";
+  document.getElementById("barraCalc").classList.add("oculto");
+  if (an) renderizarAnalisis(); else renderizarLista();
+}
+
 // ---------------------------------------------------------- Eventos
 document.getElementById("selLocal").addEventListener("change", (e) => {
   estado.localSeleccionado = e.target.value;
@@ -689,6 +1199,13 @@ document.getElementById("toggleCeros").addEventListener("change", (e) => {
   estado.mostrarCeros = e.target.checked;
   renderizarLista();
 });
+document.getElementById("tabFisico").addEventListener("click", () => setVista("fisico"));
+document.getElementById("tabAnalisis").addEventListener("click", () => setVista("analisis"));
+document.getElementById("listaAnalisis").addEventListener("change", (e) => {
+  if (e.target.classList.contains("an-input")) confirmarCampoAnalisis(e.target);
+  else if (e.target.classList.contains("an-fecha")) confirmarFechaAnalisis(e.target);
+});
+iniciarBarraCalc();
 document.getElementById("btnReiniciarConteo").addEventListener("click", reiniciarConteoLocal);
 document.getElementById("btnImportar").addEventListener("click", () => {
   document.getElementById("fileImportar").click();
