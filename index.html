@@ -987,14 +987,13 @@ function iniciarBarraCalc() {
       e.preventDefault(); e.target.blur();
     }
   });
-  // mousedown/touchstart con preventDefault: el campo NO pierde el foco al tocar un botón
-  const evitarBlur = (e) => { if (e.target.closest("button")) e.preventDefault(); };
-  barra.addEventListener("mousedown", evitarBlur);
-  barra.addEventListener("touchstart", evitarBlur, { passive: false });
-  barra.addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b || !calcActivo) return;
+  // CORRECCIÓN (Fase 5): en pantallas táctiles, preventDefault() en touchstart CANCELA el "click",
+  // por eso los botones no hacían nada. Ahora la acción se ejecuta directamente en el evento de
+  // presión (pointerdown; touchstart si el navegador no tiene Pointer Events) y se cancela el
+  // comportamiento por defecto para que el campo NO pierda el foco ni se cierre el teclado.
+  const accionBarra = (b) => {
     const inp = calcActivo;
+    if (!b || !inp) return;
     if (b.dataset.ok) { inp.blur(); return; }
     const ini = inp.selectionStart ?? inp.value.length, fin = inp.selectionEnd ?? inp.value.length;
     if (b.dataset.borrar) {
@@ -1005,7 +1004,19 @@ function iniciarBarraCalc() {
     }
     inp.dispatchEvent(new Event("input", { bubbles: true }));
     inp.focus();
-  });
+  };
+  const alPresionar = (e) => {
+    const b = e.target.closest && e.target.closest("button");
+    if (!b) return;
+    e.preventDefault();
+    if (e.type === "pointerdown" && e.button !== undefined && e.button > 0) return; // solo botón principal
+    accionBarra(b);
+  };
+  if (window.PointerEvent) barra.addEventListener("pointerdown", alPresionar);
+  else barra.addEventListener("touchstart", alPresionar, { passive: false });
+  // Estos solo evitan que el campo pierda el foco; la acción ya se hizo arriba.
+  barra.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+  barra.addEventListener("click", (e) => { if (e.target.closest("button")) e.preventDefault(); });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", posicionarBarraCalc);
     window.visualViewport.addEventListener("scroll", posicionarBarraCalc);
@@ -1020,7 +1031,6 @@ const CAMPOS_ANALISIS = [
   ["entradas", "Entradas ($)"],
   ["salidas", "Salidas ($)"],
   ["ventas", "Ventas ($)"],
-  ["inv_calc", "INV, CALC ($)"],
 ];
 
 function normLocal(t) { return String(t || "").trim().toUpperCase(); }
@@ -1039,11 +1049,15 @@ function valorFisicoDeLocal(local) {
 }
 
 // Misma lógica de la hoja: DIF = INV F − INV CALC ; %DIF = DIF / INV F × 100 (null si INV F = 0)
+// FASE 5: INV, CALC ($) ya NO se escribe: se calcula como en la hoja ANALISIS (columna G):
+//   INV, CALC = INV,i + ENTRADAS − SALIDAS − VENTAS
+const limpiar9 = (v) => Math.round(v * 1e9) / 1e9;   // quita ruido de coma flotante (2338.2100000000005)
 function calcularFilaAnalisis(f) {
+  const invCalc = limpiar9(Number(f.inv_inicial || 0) + Number(f.entradas || 0) - Number(f.salidas || 0) - Number(f.ventas || 0));
   const invF = valorFisicoDeLocal(f.local);
-  const dif = invF - Number(f.inv_calc || 0);
+  const dif = limpiar9(invF - invCalc);
   const pct = invF === 0 ? null : (dif / invF) * 100;
-  return { invF, dif, pct };
+  return { invCalc, invF, dif, pct };
 }
 
 function fmtSigned(v) {
@@ -1067,7 +1081,7 @@ function renderizarAnalisis() {
     return;
   }
   cont.innerHTML = `<div class="an-vacio-nota">Las celdas blancas se pueden editar y aceptan cálculos
-    (ej. <b>(12*6)+3</b>). Inv. F, DIF y %DIF se calculan solos.</div>` +
+    (ej. <b>(12*6)+3</b>). INV, CALC, INV, F, DIF y %DIF se calculan solos.</div>` +
   TODOS_ANALISIS.map((f, idx) => `
     <div class="card-an" data-idx="${idx}">
       <div class="an-cab">
@@ -1081,6 +1095,7 @@ function renderizarAnalisis() {
                    autocomplete="off" value="${escaparAtributo(textoCampoAnalisis(f, k))}">
             <small class="an-res" data-res="${k}"></small>
           </label>`).join("")}
+        <div class="an-calc"><span>INV, CALC ($)</span><div class="v-calc"></div></div>
         <div class="an-calc"><span>INV, F ($) · del conteo</span><div class="v-invf"></div></div>
         <div class="an-calc"><span>DIF ($)</span><div class="v-dif"></div></div>
         <div class="an-calc"><span>%DIF</span><div class="v-pct"></div></div>
@@ -1108,6 +1123,7 @@ function actualizarTarjetaAnalisis(card) {
     el.textContent = txt;
     el.className = sel.slice(1) + " " + (valor === null ? "" : claseSigno(valor));
   };
+  set(".v-calc", fmtSigned(r.invCalc), null);
   set(".v-invf", fmtUSD(r.invF), null);
   set(".v-dif", fmtSigned(r.dif), r.dif);
   set(".v-pct", fmtPct(r.pct), r.pct);
@@ -1115,9 +1131,10 @@ function actualizarTarjetaAnalisis(card) {
 
 function actualizarTotalesAnalisis() {
   let invF = 0, calc = 0;
-  for (const f of TODOS_ANALISIS) { invF += valorFisicoDeLocal(f.local); calc += Number(f.inv_calc || 0); }
+  for (const f of TODOS_ANALISIS) { const r = calcularFilaAnalisis(f); invF += r.invF; calc += r.invCalc; }
   invF = Math.round(invF * 100) / 100;
-  const dif = invF - calc;
+  calc = limpiar9(calc);
+  const dif = limpiar9(invF - calc);
   const pct = invF === 0 ? null : (dif / invF) * 100;  // total = ΣDIF / ΣINV F (no suma de porcentajes)
   document.getElementById("anTotInvF").textContent = fmtUSD(invF);
   document.getElementById("anTotCalc").textContent = fmtUSD(calc);
@@ -1143,6 +1160,7 @@ async function confirmarCampoAnalisis(inp) {
   f[campo] = valor;
   if (r.vacio || r.plano) delete f.exprs[campo]; else f.exprs[campo] = inp.value.trim().replace(/^=/, "");
   f.editado = true;
+  f.inv_calc = calcularFilaAnalisis(f).invCalc;   // se guarda solo como referencia
   try {
     await guardarAnalisisFila(f);
   } catch (err) {
