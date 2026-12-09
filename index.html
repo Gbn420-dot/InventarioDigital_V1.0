@@ -34,13 +34,13 @@
     padding: 10px 14px 8px; flex-shrink: 0;
   }
   header h1 { font-size: 15px; font-weight: 700; margin: 0 0 8px; letter-spacing: -.2px; }
-  select#selLocal {
+  select#selLocal, select#selLocalMov {
     width: 100%; padding: 9px 10px; font-size: 14px; border-radius: var(--radius);
     border: 1px solid var(--line); background: var(--bg); color: var(--ink);
     font-weight: 600; appearance: none;
   }
   .fila-busqueda { display: flex; gap: 6px; margin-top: 8px; }
-  input#buscador {
+  input#buscador, input#buscadorMov {
     flex: 1; padding: 9px 10px; font-size: 14px; border-radius: var(--radius);
     border: 1px solid var(--line); background: var(--bg); color: var(--ink);
   }
@@ -193,12 +193,41 @@
   /* ---------- Pestañas (Fase 2) ---------- */
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
   .tab {
-    flex: 1; padding: 9px 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .2px;
+    flex: 1; padding: 9px 2px; font-size: 11px; font-weight: 700; letter-spacing: .1px; white-space: nowrap;
     border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg);
     color: var(--ink-soft); cursor: pointer;
   }
   .tab.activo { background: var(--amber); border-color: var(--amber); color: #fff; }
   .oculto-vista { display: none !important; }
+
+  /* ---------- Sección MOVIMIENTOS (solo lectura) ---------- */
+  .mov-corte { font-size: 11.5px; color: var(--ink-soft); margin: 2px 2px 10px; line-height: 1.4; }
+  .mov-sec {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+    margin: 14px 2px 6px; padding-bottom: 4px; border-bottom: 2px solid var(--line);
+  }
+  .mov-sec.ent { color: var(--teal); border-color: var(--teal); }
+  .mov-sec.sal { color: var(--amber); border-color: var(--amber); }
+  .mov-sec .mov-sec-tot { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mov-fila {
+    display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 8px 10px; margin-bottom: 6px;
+  }
+  .mov-fila.traspaso { border-left: 4px solid var(--amber); }
+  .mov-prod { font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .mov-meta { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .mov-der { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .mov-cant { font-size: 14px; font-weight: 800; }
+  .mov-val { font-size: 12px; font-weight: 700; color: var(--teal); }
+  .mov-pu { font-size: 10px; color: var(--ink-soft); }
+  .an-usar {
+    float: right; margin: -3px 0 0 4px; padding: 2px 7px; font-size: 10.5px; font-weight: 700; line-height: 1.3;
+    border-radius: 6px; border: 1px dashed var(--teal); background: var(--teal-soft); color: var(--teal);
+    cursor: pointer; touch-action: manipulation; text-transform: none; letter-spacing: 0;
+  }
+  .an-usar[hidden] { display: none; }
 
   /* ---------- Sección ANÁLISIS ---------- */
   .card-an {
@@ -265,6 +294,7 @@
     <div class="tabs">
       <button type="button" class="tab activo" id="tabFisico">INVENTARIO FÍSICO</button>
       <button type="button" class="tab" id="tabAnalisis">ANÁLISIS</button>
+      <button type="button" class="tab" id="tabMov">MOVIMIENTOS</button>
     </div>
     <h1 id="tituloVista">Conteo de inventario físico</h1>
     <div id="ctrlFisico">
@@ -282,10 +312,22 @@
     </div>
     <button id="btnReiniciarConteo" class="btn-reiniciar" type="button">Reiniciar conteo de este local</button>
     </div>
+    <div id="ctrlMov" class="oculto-vista">
+      <select id="selLocalMov"></select>
+      <div class="fila-busqueda">
+        <input id="buscadorMov" type="text" placeholder="Buscar producto en movimientos..." autocomplete="off">
+      </div>
+      <div class="chips" id="chipsMov">
+        <button type="button" class="chip activo" data-mov="todas">Entradas y salidas</button>
+        <button type="button" class="chip" data-mov="entradas">Solo entradas</button>
+        <button type="button" class="chip" data-mov="salidas">Solo salidas</button>
+      </div>
+    </div>
   </header>
 
   <main id="listaProductos"></main>
   <main id="listaAnalisis" class="oculto-vista"></main>
+  <main id="listaMovimientos" class="oculto-vista"></main>
 
   <footer>
     <div class="resumen" id="resumenAnalisis" style="display:none">
@@ -293,6 +335,12 @@
       <div class="bloque-total"><div class="etiqueta-total">Inv. calc total</div><div class="valor-total" id="anTotCalc">$ 0.00</div></div>
       <div class="bloque-total"><div class="etiqueta-total">DIF total</div><div class="valor-total" id="anTotDif">$ 0.00</div></div>
       <div class="bloque-total"><div class="etiqueta-total">%DIF total</div><div class="valor-total" id="anTotPct">—</div></div>
+    </div>
+    <div class="resumen" id="resumenMov" style="display:none">
+      <div class="bloque-total"><div class="etiqueta-total">Entradas ($)</div><div class="valor-total" id="movTotE">$ 0.00</div></div>
+      <div class="bloque-total"><div class="etiqueta-total">Salidas ($)</div><div class="valor-total" id="movTotS">$ 0.00</div></div>
+      <div class="bloque-total"><div class="etiqueta-total">Neto (E − S)</div><div class="valor-total" id="movNeto">$ 0.00</div></div>
+      <div class="bloque-total"><div class="etiqueta-total">Líneas</div><div class="valor-total" id="movLineas">0</div></div>
     </div>
     <div class="resumen" id="resumenFisico">
       <div class="bloque-total">
@@ -354,9 +402,10 @@
    ============================================================ */
 
 const DB_NOMBRE = "inventario_licorerias";
-const DB_VERSION = 2;            // v2 (Fase 1): agrega el almacén "analisis"
+const DB_VERSION = 3;            // v2: almacén "analisis" · v3 (Fase 8): almacén "movimientos"
 const ALMACEN = "items";
 const ALMACEN_ANALISIS = "analisis"; // una fila por local (keyPath = local)
+const ALMACEN_MOV = "movimientos";   // una entrada por local con sus listas de entradas/salidas (solo lectura)
 
 let db = null;
 var estado = {
@@ -366,6 +415,9 @@ var estado = {
   mostrarCeros: false,
   editando: null,
   vista: "fisico",
+  movLocal: "",
+  movBusqueda: "",
+  movFiltro: "todas",
 };
 
 // ---------------------------------------------------------- IndexedDB
@@ -381,6 +433,10 @@ function abrirDB() {
       // Migración v1 -> v2: solo se AGREGA el almacén nuevo; "items" no se toca.
       if (!d.objectStoreNames.contains(ALMACEN_ANALISIS)) {
         d.createObjectStore(ALMACEN_ANALISIS, { keyPath: "local" });
+      }
+      // Migración v2 -> v3: solo se AGREGA el almacén de movimientos; items y análisis no se tocan.
+      if (!d.objectStoreNames.contains(ALMACEN_MOV)) {
+        d.createObjectStore(ALMACEN_MOV, { keyPath: "local" });
       }
     };
     req.onsuccess = (e) => resolve(e.target.result);
@@ -450,6 +506,68 @@ function reemplazarAnalisis(filas) {
   });
 }
 
+function obtenerMovimientos() {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(ALMACEN_MOV, "readonly").objectStore(ALMACEN_MOV).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Reemplaza TODOS los movimientos en UNA transacción (clear + put).
+function reemplazarMovimientos(filas) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ALMACEN_MOV, "readwrite");
+    const store = tx.objectStore(ALMACEN_MOV);
+    store.clear();
+    filas.forEach((f) => store.put(f));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("Transacción de movimientos abortada."));
+  });
+}
+
+// Valida/normaliza el campo "movimientos" del JSON. Los totales se RECALCULAN aquí (no se confía en el archivo).
+function normalizarMovimientos(lista) {
+  const esFecha = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  const filas = [], vistos = new Set();
+  let lineasDescartadas = 0, localesDescartados = 0;
+  const normLineas = (arr) => {
+    const out = [];
+    for (const l of (Array.isArray(arr) ? arr : [])) {
+      const cant = Number(l && l.cantidad), precio = Number(l && l.precio);
+      const producto = l && typeof l.producto === "string" ? l.producto.trim() : "";
+      if (!l || !esFecha(l.fecha) || !producto || !Number.isFinite(cant) || cant <= 0) { lineasDescartadas++; continue; }
+      const p = Number.isFinite(precio) && precio >= 0 ? precio : 0;
+      out.push({
+        fecha: l.fecha, producto, cantidad: cant, precio: p,
+        valor: Math.round(cant * p * 100) / 100,
+        origen: l.origen === "TRASPASO" ? "TRASPASO" : "DIRECTO",
+        contraparte: typeof l.contraparte === "string" && l.contraparte ? l.contraparte : null,
+      });
+    }
+    out.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.producto.localeCompare(b.producto)));
+    return out;
+  };
+  const suma = (arr, k) => Math.round(arr.reduce((t, x) => t + x[k], 0) * 100) / 100;
+  for (const m of lista) {
+    const local = m && typeof m.local === "string" ? m.local.trim() : "";
+    if (!local || vistos.has(local)) { localesDescartados++; continue; }
+    vistos.add(local);
+    const entradas = normLineas(m.entradas), salidas = normLineas(m.salidas);
+    filas.push({
+      local,
+      inicio: esFecha(m.inicio) ? m.inicio : null,
+      fin: esFecha(m.fin) ? m.fin : null,
+      sin_corte: !!m.sin_corte || !esFecha(m.inicio) || !esFecha(m.fin),
+      fuera_de_corte: Number(m.fuera_de_corte) > 0 ? Number(m.fuera_de_corte) : 0,
+      entradas, salidas,
+      total_entradas: suma(entradas, "valor"), total_salidas: suma(salidas, "valor"),
+    });
+  }
+  return { filas, lineasDescartadas, localesDescartados };
+}
+
 function guardarAnalisisFila(fila) {
   return new Promise((resolve, reject) => {
     const req = db.transaction(ALMACEN_ANALISIS, "readwrite").objectStore(ALMACEN_ANALISIS).put(fila);
@@ -499,11 +617,14 @@ function mostrarToast(texto) {
 // ---------------------------------------------------------- Render
 var TODOS_LOS_ITEMS = [];
 var TODOS_ANALISIS = [];
+var TODOS_MOVS = [];
 
 async function cargarYRenderizar() {
   TODOS_LOS_ITEMS = await obtenerTodos();
   TODOS_ANALISIS = await obtenerAnalisis();
+  TODOS_MOVS = await obtenerMovimientos();
   if (estado.vista === "analisis") renderizarAnalisis();
+  if (estado.vista === "movimientos") renderizarMovimientos();
   poblarSelectorLocal();
   poblarChipsCategoria();
   renderizarLista();
@@ -763,7 +884,18 @@ async function manejarImportacion(archivo) {
 
     // FASE 1: "analisis" es opcional. Si el JSON no la trae (catálogo viejo) se conserva
     // el análisis ya guardado; si la trae, se valida ANTES de escribir nada y luego se reemplaza completa.
-    let msgAnalisis = "", filasAnalisis = null;
+    let msgAnalisis = "", filasAnalisis = null, filasMov = null, msgMov = "";
+    // FASE 8: "movimientos" también es opcional; se valida ANTES de escribir nada.
+    if (datos.movimientos !== undefined) {
+      if (!Array.isArray(datos.movimientos)) {
+        throw new Error("El campo 'movimientos' del archivo no tiene el formato esperado.");
+      }
+      const rm = normalizarMovimientos(datos.movimientos);
+      filasMov = rm.filas;
+      const nLin = rm.filas.reduce((t, f) => t + f.entradas.length + f.salidas.length, 0);
+      msgMov = ` Movimientos: ${rm.filas.length} local(es), ${nLin} línea(s)` +
+        (rm.lineasDescartadas || rm.localesDescartados ? ` (${rm.lineasDescartadas + rm.localesDescartados} descartada(s)).` : ".");
+    }
     if (datos.analisis !== undefined) {
       if (!Array.isArray(datos.analisis)) {
         throw new Error("El campo 'analisis' del archivo no tiene el formato esperado.");
@@ -785,8 +917,9 @@ async function manejarImportacion(archivo) {
     }
     await guardarItemsEnLote(nuevosItems);
     if (filasAnalisis) await reemplazarAnalisis(filasAnalisis);
+    if (filasMov) await reemplazarMovimientos(filasMov);
     await cargarYRenderizar();
-    mostrarToast(`Catálogo importado: ${nuevosItems.length} productos.` + msgAnalisis);
+    mostrarToast(`Catálogo importado: ${nuevosItems.length} productos.` + msgAnalisis + msgMov);
   } catch (err) {
     mostrarToast("Error al importar: " + err.message);
   }
@@ -795,8 +928,8 @@ async function manejarImportacion(archivo) {
 // ---------------------------------------------------------- Exportar conteo
 function abrirModalExportar() {
   const contadosGlobal = TODOS_LOS_ITEMS.filter((i) => i.cantidad_fisica !== null && i.cantidad_fisica !== undefined);
-  if (contadosGlobal.length === 0) {
-    mostrarToast("Todavía no has contado ningún producto.");
+  if (contadosGlobal.length === 0 && TODOS_ANALISIS.length === 0) {
+    mostrarToast("Todavía no has contado ningún producto ni hay análisis para exportar.");
     return;
   }
   document.getElementById("inputFechaSalida").value = new Date().toISOString().slice(0, 10);
@@ -832,8 +965,29 @@ async function confirmarExportacion() {
     localesSeleccionados.includes(i.local) &&
     i.cantidad_fisica !== null && i.cantidad_fisica !== undefined
   );
-  if (items.length === 0) {
-    mostrarToast("No hay conteos para el/los local(es) seleccionados.");
+  // FASE 6: el análisis de los locales elegidos viaja en el mismo JSON.
+  // INV, F solo se envía si el local tiene al menos un producto contado (si no, null = "no tocar el Excel").
+  const filasAnalisis = TODOS_ANALISIS
+    .filter((f) => localesSeleccionados.some((l) => normLocal(l) === normLocal(f.local)))
+    .map((f) => {
+      const r = calcularFilaAnalisis(f);
+      const hayConteo = TODOS_LOS_ITEMS.some((i) =>
+        normLocal(i.local) === normLocal(f.local) && i.cantidad_fisica !== null && i.cantidad_fisica !== undefined);
+      return {
+        local: f.local,
+        fecha: f.fecha || null,
+        inv_inicial: Number(f.inv_inicial) || 0,
+        entradas: Number(f.entradas) || 0,
+        salidas: Number(f.salidas) || 0,
+        ventas: Number(f.ventas) || 0,
+        inv_fisico: hayConteo ? r.invF : null,
+        inv_calc: r.invCalc,          // informativo: en Excel es fórmula y no se escribe
+        dif: r.dif,                   // informativo
+        pct_dif: r.pct,               // informativo
+      };
+    });
+  if (items.length === 0 && filasAnalisis.length === 0) {
+    mostrarToast("No hay conteos ni análisis para el/los local(es) seleccionados.");
     return;
   }
 
@@ -849,6 +1003,7 @@ async function confirmarExportacion() {
       precio_unit: Number(i.precio),
       fecha: i.fecha_conteo,
     })),
+    analisis: filasAnalisis,
   };
   const blob = new Blob([JSON.stringify(salida, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -863,7 +1018,7 @@ async function confirmarExportacion() {
   a.remove();
   URL.revokeObjectURL(url);
   cerrarModalExportar();
-  mostrarToast(`Exportado: ${items.length} conteos.`);
+  mostrarToast(`Exportado: ${items.length} conteos y ${filasAnalisis.length} fila(s) de análisis.`);
 }
 
 // ============================================================
@@ -1081,7 +1236,8 @@ function renderizarAnalisis() {
     return;
   }
   cont.innerHTML = `<div class="an-vacio-nota">Las celdas blancas se pueden editar y aceptan cálculos
-    (ej. <b>(12*6)+3</b>). INV, CALC, INV, F, DIF y %DIF se calculan solos.</div>` +
+    (ej. <b>(12*6)+3</b>). INV, CALC, INV, F, DIF y %DIF se calculan solos.
+    El botón <b>Usar $…</b> carga el total de la sección MOVIMIENTOS.</div>` +
   TODOS_ANALISIS.map((f, idx) => `
     <div class="card-an" data-idx="${idx}">
       <div class="an-cab">
@@ -1090,7 +1246,7 @@ function renderizarAnalisis() {
       </div>
       <div class="an-grid">
         ${CAMPOS_ANALISIS.map(([k, et]) => `
-          <label class="an-campo"><span>${et}</span>
+          <label class="an-campo"><span>${et}${(k === "entradas" || k === "salidas") ? `<button type="button" class="an-usar" data-usar="${k}" hidden></button>` : ""}</span>
             <input class="calc-input an-input" data-campo="${k}" type="text" inputmode="decimal"
                    autocomplete="off" value="${escaparAtributo(textoCampoAnalisis(f, k))}">
             <small class="an-res" data-res="${k}"></small>
@@ -1104,9 +1260,24 @@ function renderizarAnalisis() {
   cont.querySelectorAll(".card-an").forEach((card) => {
     const f = TODOS_ANALISIS[Number(card.dataset.idx)];
     card.querySelectorAll(".an-input").forEach((inp) => mostrarResultadoCampo(card, f, inp.dataset.campo));
+    actualizarBotonesUsar(card, f);
     actualizarTarjetaAnalisis(card);
   });
   actualizarTotalesAnalisis();
+}
+
+// Botón "Usar movimientos": solo si el local tiene corte válido y movimientos de ese tipo.
+function actualizarBotonesUsar(card, f) {
+  const m = movDelLocal(f.local);
+  card.querySelectorAll(".an-usar").forEach((b) => {
+    const k = b.dataset.usar;
+    const lineas = m && !m.sin_corte ? (k === "entradas" ? m.entradas : m.salidas) : [];
+    if (!m || lineas.length === 0) { b.hidden = true; return; }
+    const total = k === "entradas" ? m.total_entradas : m.total_salidas;
+    b.hidden = false;
+    b.textContent = `Usar ${fmtUSD(total)}`;
+    b.title = `Usar el total de MOVIMIENTOS (${k}) · corte ${fmtFechaIso(m.inicio)} a ${fmtFechaIso(m.fin)} · ${lineas.length} línea(s)`;
+  });
 }
 
 function mostrarResultadoCampo(card, f, campo) {
@@ -1188,18 +1359,111 @@ async function confirmarFechaAnalisis(inp) {
 
 function setVista(v) {
   estado.vista = v;
-  const an = v === "analisis";
-  document.getElementById("tabFisico").classList.toggle("activo", !an);
+  const fis = v === "fisico", an = v === "analisis", mv = v === "movimientos";
+  const mostrar = (id, ver) => document.getElementById(id).classList.toggle("oculto-vista", !ver);
+  document.getElementById("tabFisico").classList.toggle("activo", fis);
   document.getElementById("tabAnalisis").classList.toggle("activo", an);
-  document.getElementById("ctrlFisico").classList.toggle("oculto-vista", an);
-  document.getElementById("listaProductos").classList.toggle("oculto-vista", an);
-  document.getElementById("listaAnalisis").classList.toggle("oculto-vista", !an);
-  document.getElementById("resumenFisico").style.display = an ? "none" : "";
+  document.getElementById("tabMov").classList.toggle("activo", mv);
+  mostrar("ctrlFisico", fis); mostrar("listaProductos", fis);
+  mostrar("listaAnalisis", an);
+  mostrar("ctrlMov", mv); mostrar("listaMovimientos", mv);
+  document.getElementById("resumenFisico").style.display = fis ? "" : "none";
   document.getElementById("resumenAnalisis").style.display = an ? "" : "none";
-  document.getElementById("btnExportar").classList.toggle("oculto-vista", an);
-  document.getElementById("tituloVista").textContent = an ? "Análisis de inventario" : "Conteo de inventario físico";
+  document.getElementById("resumenMov").style.display = mv ? "" : "none";
+  document.getElementById("btnExportar").classList.toggle("oculto-vista", mv);
+  document.getElementById("tituloVista").textContent =
+    an ? "Análisis de inventario" : mv ? "Movimientos del período" : "Conteo de inventario físico";
   document.getElementById("barraCalc").classList.add("oculto");
-  if (an) renderizarAnalisis(); else renderizarLista();
+  if (an) renderizarAnalisis(); else if (mv) renderizarMovimientos(); else renderizarLista();
+}
+
+// ============================================================
+// FASE 8: Sección MOVIMIENTOS (solo lectura) + buscador de productos
+// ============================================================
+function normTexto(t) {
+  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+function fmtFechaIso(iso) {
+  const p = String(iso || "").split("-");
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (iso || "—");
+}
+function fmtCant(n) {
+  return Number(n).toLocaleString("en-US", { maximumFractionDigits: 3 });
+}
+
+function movDelLocal(local) {
+  const L = normLocal(local);
+  return TODOS_MOVS.find((m) => normLocal(m.local) === L) || null;
+}
+
+// Filtro de búsqueda: todas las palabras escritas deben aparecer en el nombre (sin acentos ni mayúsculas).
+function filtrarLineasMov(lineas) {
+  const palabras = normTexto(estado.movBusqueda).split(/\s+/).filter(Boolean);
+  if (palabras.length === 0) return lineas;
+  return lineas.filter((l) => { const n = normTexto(l.producto); return palabras.every((p) => n.includes(p)); });
+}
+
+function htmlLineaMov(l, tipo) {
+  const trasp = l.origen === "TRASPASO";
+  const detalle = trasp ? ` · Traspaso ${tipo === "entradas" ? "desde" : "hacia"} ${escaparAtributo(l.contraparte || "—")}` : "";
+  return `<div class="mov-fila ${trasp ? "traspaso" : ""}">
+    <div><div class="mov-prod">${escaparAtributo(l.producto)}</div>
+         <div class="mov-meta">${fmtFechaIso(l.fecha)}${detalle}</div></div>
+    <div class="mov-der"><div class="mov-cant">${fmtCant(l.cantidad)}</div>
+         <div class="mov-val">${fmtUSD(l.valor)}</div><div class="mov-pu">× ${fmtUSD(l.precio)}</div></div>
+  </div>`;
+}
+
+function renderizarMovimientos() {
+  const sel = document.getElementById("selLocalMov");
+  const cont = document.getElementById("listaMovimientos");
+  const locales = TODOS_MOVS.map((m) => m.local).sort();
+  const pintarTotales = (e, sa, nE, nS) => {
+    document.getElementById("movTotE").textContent = fmtUSD(e);
+    document.getElementById("movTotS").textContent = fmtUSD(sa);
+    document.getElementById("movNeto").textContent = fmtSigned(Math.round((e - sa) * 100) / 100);
+    document.getElementById("movLineas").textContent = `${nE + nS}`;
+  };
+  if (locales.length === 0) {
+    sel.innerHTML = `<option value="">Sin datos de movimientos</option>`;
+    cont.innerHTML = `<div class="vacio">Todavía no hay movimientos.<br>
+      Genera el catálogo desde el Excel (hoja MOVIMIENTOS)<br>y toca "Importar catálogo".</div>`;
+    pintarTotales(0, 0, 0, 0);
+    return;
+  }
+  if (!locales.includes(estado.movLocal)) {
+    estado.movLocal = locales.includes(estado.localSeleccionado) ? estado.localSeleccionado : locales[0];
+  }
+  sel.innerHTML = locales.map((l) => `<option value="${escaparAtributo(l)}" ${l === estado.movLocal ? "selected" : ""}>${escaparAtributo(l)}</option>`).join("");
+  const m = movDelLocal(estado.movLocal);
+  document.querySelectorAll("#chipsMov .chip").forEach((c) => c.classList.toggle("activo", c.dataset.mov === estado.movFiltro));
+
+  let html = "";
+  if (m.sin_corte) {
+    html = `<div class="vacio">Este local no tiene un corte de fechas válido en la tabla CALCULOS.FECHAS del Excel.<br>
+      Complétalo, regenera el catálogo y vuelve a importarlo.</div>`;
+    cont.innerHTML = html;
+    pintarTotales(0, 0, 0, 0);
+    return;
+  }
+  const ent = filtrarLineasMov(m.entradas), sal = filtrarLineasMov(m.salidas);
+  const suma = (arr) => Math.round(arr.reduce((t, x) => t + x.valor, 0) * 100) / 100;
+  const tE = suma(ent), tS = suma(sal);
+  const buscando = normTexto(estado.movBusqueda) !== "";
+  html += `<div class="mov-corte">Corte: <b>${fmtFechaIso(m.inicio)}</b> a <b>${fmtFechaIso(m.fin)}</b>` +
+          (m.fuera_de_corte ? ` · ${m.fuera_de_corte} línea(s) del Excel quedaron fuera del corte` : "") + `</div>`;
+  const seccion = (titulo, clase, tipo, todas, filtradas, total) => {
+    const cuenta = buscando ? `${filtradas.length} de ${todas.length}` : `${todas.length}`;
+    let h = `<div class="mov-sec ${clase}"><span>${titulo} · ${cuenta}</span><span class="mov-sec-tot">${fmtUSD(total)}</span></div>`;
+    if (filtradas.length === 0) {
+      h += `<div class="an-vacio-nota">${buscando ? "Ningún producto coincide con la búsqueda." : "Sin movimientos en este período."}</div>`;
+    } else h += filtradas.map((l) => htmlLineaMov(l, tipo)).join("");
+    return h;
+  };
+  if (estado.movFiltro !== "salidas") html += seccion("Entradas", "ent", "entradas", m.entradas, ent, tE);
+  if (estado.movFiltro !== "entradas") html += seccion("Salidas", "sal", "salidas", m.salidas, sal, tS);
+  cont.innerHTML = html;
+  pintarTotales(tE, tS, ent.length, sal.length);
 }
 
 // ---------------------------------------------------------- Eventos
@@ -1219,6 +1483,28 @@ document.getElementById("toggleCeros").addEventListener("change", (e) => {
 });
 document.getElementById("tabFisico").addEventListener("click", () => setVista("fisico"));
 document.getElementById("tabAnalisis").addEventListener("click", () => setVista("analisis"));
+document.getElementById("tabMov").addEventListener("click", () => setVista("movimientos"));
+document.getElementById("selLocalMov").addEventListener("change", (e) => { estado.movLocal = e.target.value; renderizarMovimientos(); });
+document.getElementById("buscadorMov").addEventListener("input", (e) => { estado.movBusqueda = e.target.value; renderizarMovimientos(); });
+document.getElementById("chipsMov").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip");
+  if (c) { estado.movFiltro = c.dataset.mov; renderizarMovimientos(); }
+});
+document.getElementById("listaAnalisis").addEventListener("click", async (e) => {
+  const b = e.target.closest(".an-usar");
+  if (!b) return;
+  const card = b.closest(".card-an"), f = TODOS_ANALISIS[Number(card.dataset.idx)], campo = b.dataset.usar;
+  const m = movDelLocal(f.local);
+  if (!m || m.sin_corte) return;
+  const total = campo === "entradas" ? m.total_entradas : m.total_salidas;
+  const actual = Number(f[campo]) || 0;
+  if (actual !== 0 && Math.abs(actual - total) >= 0.005 &&
+      !window.confirm(`${campo.toUpperCase()} actual: ${fmtUSD(actual)}\n¿Reemplazarlo por el total de movimientos: ${fmtUSD(total)}?`)) return;
+  const inp = card.querySelector(`.an-input[data-campo="${campo}"]`);
+  inp.value = String(total);
+  await confirmarCampoAnalisis(inp);
+  mostrarToast(`${campo === "entradas" ? "Entradas" : "Salidas"} = total de movimientos (${fmtUSD(total)}).`);
+});
 document.getElementById("listaAnalisis").addEventListener("change", (e) => {
   if (e.target.classList.contains("an-input")) confirmarCampoAnalisis(e.target);
   else if (e.target.classList.contains("an-fecha")) confirmarFechaAnalisis(e.target);
